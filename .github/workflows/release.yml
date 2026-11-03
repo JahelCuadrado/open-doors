@@ -41,7 +41,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           files: |
             build/libs/!(*-sources).jar
-          version-type: release
+          version-type: beta
           changelog-file: CHANGELOG.md
           loaders: fabric
           game-versions: 26.3
