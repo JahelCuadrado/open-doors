@@ -3,7 +3,7 @@
 Play your singleplayer world with your friends over the internet, like a LAN world but for
 anyone on your Friends List. No server to rent, no port forwarding, no IP addresses.
 
-Fabric mod for Minecraft 26.3. The host and the friends who join all need it.
+Fabric mod for Minecraft 26.3 or 26.4. The host and the friends who join all need it.
 
 ## Features
 - **Open your world to friends:** in the Friends List (Friends button or `O`), set "My world" to
@@ -23,7 +23,22 @@ Fabric mod for Minecraft 26.3. The host and the friends who join all need it.
 
 ## Requirements
 
-Minecraft 26.3 · Fabric Loader 0.19.5+ · Fabric API · Java 25. Mod Menu optional.
+Minecraft 26.3 or 26.4 · Fabric Loader 0.19.5+ (0.20.1+ on 26.4) · Fabric API · Java 25. Mod Menu optional.
+
+## Run your own server
+
+By default the mod uses a small built-in Open Doors server to introduce players to each other (the
+game itself always travels directly between players). You can run your own instead, for free on
+Cloudflare:
+
+1. Deploy the server in `backend/` to your Cloudflare account by following
+   [`backend/DEPLOY.md`](backend/DEPLOY.md). You get an address like
+   `https://open-doors.YOUR-SUBDOMAIN.workers.dev`.
+2. In the game, open the mod's settings (Mod Menu → Open Doors) and paste that address into
+   **Server address**. Without Mod Menu, set `backendUrl` in `config/opendoors.json`. Leave it
+   empty to go back to the built-in server.
+3. Everyone who plays together must use the same address: players on different servers can't see
+   each other.
 
 ## Development
 
