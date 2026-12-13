@@ -72,7 +72,6 @@ public final class OnlineEndToEndClientGameTest implements FabricClientGameTest 
   private static final int JOIN_TICKS = 20 * 180;
   private static final int SETTLE_TICKS = 20 * 5;
   private static final int RETRY_TICKS = 20 * 10;
-  private static final int LINGER_TICKS = 20 * 20;
   private static final int UNINVITED_WATCH_TICKS = 20 * 15;
   private static final Path SYNC_DIRECTORY = Path.of("..", "e2e-sync");
   private static final String INVITED_ONLY_OPEN = "invited-only-open";
@@ -408,7 +407,10 @@ public final class OnlineEndToEndClientGameTest implements FabricClientGameTest 
 
   /** Opens the Friends List over the title screen or (null background) over the world. */
   private static void openFriends(ClientGameTestContext context, boolean overTitle) {
-    context.setScreen(() -> new FriendsOverlayScreen(overTitle ? new TitleScreen() : null));
+    context.setScreen(
+        () ->
+            new FriendsOverlayScreen(
+                Minecraft.getInstance(), overTitle ? new TitleScreen() : null));
     context.waitTicks(2);
   }
 
@@ -427,7 +429,7 @@ public final class OnlineEndToEndClientGameTest implements FabricClientGameTest 
         inRow = text.getMessage().getString().equals(friend);
       } else if (inRow
           && widget instanceof Button button
-          && button.visible
+          && button.isVisible()
           && button.getMessage().getString().equals(label)) {
         return button;
       }

@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.QueryProperties;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -67,9 +68,8 @@ public final class JoinProgressScreen extends net.minecraft.client.gui.screens.S
   }
 
   @Override
-  public void extractRenderState(
-      GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-    super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+  public void extractRenderState(GuiGraphicsExtractor graphics) {
+    super.extractRenderState(graphics);
     int middle = height / 2;
     graphics.centeredText(font, title, width / 2, middle - LINE_GAP * 2, TEXT_COLOR);
     if (status != wrappedStatus || width != wrappedWidth) {
@@ -121,7 +121,12 @@ public final class JoinProgressScreen extends net.minecraft.client.gui.screens.S
                   LOOPBACK + ":" + port,
                   OpenDoorsClient.devAuth() ? ServerData.Type.LAN : ServerData.Type.OTHER);
           ConnectScreen.startConnecting(
-              new TitleScreen(), minecraft, new ServerAddress(LOOPBACK, port), data, false, null);
+              new TitleScreen(),
+              minecraft,
+              new ServerAddress(LOOPBACK, port, QueryProperties.EMPTY),
+              data,
+              false,
+              null);
         });
   }
 

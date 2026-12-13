@@ -91,7 +91,6 @@ public final class FriendsHost implements HostCoordinator.Policy, HostCoordinato
     minecraft.gui.hud.getChat().addClientSystemMessage(message);
     minecraft.getNarrator().saySystemQueued(message);
     minecraft.updateTitle();
-    minecraft.getPlayerSocialManager().getPresenceHandler().tryUpdatePresence();
   }
 
   /** A VPN usually makes direct connections fail: tells the host once per opening, off-thread. */

@@ -12,7 +12,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Friends see an online-hosted world as hosting ({@code PLAYING_HOSTED_SERVER}), as vanilla does
  * for LAN in {@code PresenceHandler#getPresenceStatus}. That method only runs when presence is
  * shared with everyone ({@code getPublicPresenceStatus}, sharePresence ALL); with NONE or LIMITED
- * nothing about the world is revealed.
+ * nothing about the world is revealed. {@code PresenceHandler#tick} reads it every tick (at most
+ * one post per 5 s) and posts when it changes, so opening or closing online needs no extra call;
+ * cost per call: two field reads.
  */
 @Mixin(PresenceHandler.class)
 abstract class PresenceHandlerMixin {

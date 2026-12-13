@@ -2,15 +2,16 @@ package com.einsteinmods.opendoors.client.mixin;
 
 import com.einsteinmods.opendoors.client.OpenDoorsClient;
 import com.einsteinmods.opendoors.client.screen.FriendsListHosting;
-import java.util.List;
-import net.minecraft.client.gui.components.AbstractWidget;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,14 +20,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The Friends List ({@code FriendsOverlayScreen}): in this player's own world a host row ("My
- * world", "Players…") sits above the tabs' content, which give up its height ({@code
- * repositionElements} sizes both tabs); friends with a joinable world are listed first ({@code
- * populateLists} hands the presence-sorted entries to {@code FriendsTab#updateEntries}); and
- * opening it refreshes whose worlds are open.
+ * world", "Players…") sits between the tab bar and the tabs' content, inside the panel ({@code
+ * extractBackground} draws it around the content only, so it grows up to cover the row; {@code
+ * mouseClicked} treats the row as inside), and the tabs give up its height ({@code
+ * repositionElements} sizes both); opening it refreshes whose worlds are open. Joinable friends are
+ * sorted first by {@code FriendsTabMixin}.
  */
 @Mixin(FriendsOverlayScreen.class)
 abstract class FriendsOverlayScreenMixin extends Screen {
-  @Shadow private @Nullable LinearLayout layout;
+  /** Vertical spacing of vanilla's tab bar / content column ({@code init}: {@code spacing(8)}). */
+  @Unique private static final int COLUMN_SPACING = 8;
 
   @Unique private int opendoors$hostRowHeight;
 
@@ -34,21 +37,26 @@ abstract class FriendsOverlayScreenMixin extends Screen {
     super(Component.empty());
   }
 
-  /** Before {@code init} adds the tab content to the layout: the host row goes first. */
-  @Inject(
+  /**
+   * {@code init} builds the column with the tab bar (first {@code addChild}) and then the content
+   * (second): the host row goes between them.
+   */
+  @WrapOperation(
       method = "init",
       at =
           @At(
               value = "INVOKE",
               target =
                   "Lnet/minecraft/client/gui/layouts/LinearLayout;addChild(Lnet/minecraft/client/gui/layouts/LayoutElement;)Lnet/minecraft/client/gui/layouts/LayoutElement;",
-              ordinal = 0))
-  private void opendoors$addHostRow(CallbackInfo info) {
+              ordinal = 1))
+  private LayoutElement opendoors$addHostRow(
+      LinearLayout column, LayoutElement content, Operation<LayoutElement> original) {
     LinearLayout row = FriendsListHosting.hostRow(minecraft, this);
-    opendoors$hostRowHeight = row == null ? 0 : FriendsListHosting.HOST_ROW_HEIGHT;
-    if (row != null && layout != null) {
-      layout.addChild(row, settings -> settings.paddingBottom(FriendsListHosting.HOST_ROW_GAP));
+    opendoors$hostRowHeight = row == null ? 0 : FriendsListHosting.HOST_ROW_HEIGHT + COLUMN_SPACING;
+    if (row != null) {
+      column.addChild(row);
     }
+    return original.call(column, content);
   }
 
   @Inject(method = "init", at = @At("TAIL"))
@@ -76,15 +84,48 @@ abstract class FriendsOverlayScreenMixin extends Screen {
     return height - opendoors$hostRowHeight;
   }
 
+  /** Panel background top: up by the host row. */
   @ModifyArg(
-      method = "populateLists",
+      method = "extractBackground",
       at =
           @At(
               value = "INVOKE",
               target =
-                  "Lnet/minecraft/client/gui/screens/friends/FriendsTab;updateEntries(Ljava/util/List;)V"))
-  private List<AbstractWidget> opendoors$joinableFirst(List<AbstractWidget> entries) {
-    return FriendsListHosting.joinableFirst(
-        entries, entry -> ((FriendEntryAccess) entry).opendoors$playerId());
+                  "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"),
+      index = 3)
+  private int opendoors$panelTop(int y) {
+    return y - opendoors$hostRowHeight;
+  }
+
+  /** Panel background height: plus the host row. */
+  @ModifyArg(
+      method = "extractBackground",
+      at =
+          @At(
+              value = "INVOKE",
+              target =
+                  "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"),
+      index = 5)
+  private int opendoors$panelHeight(int height) {
+    return height + opendoors$hostRowHeight;
+  }
+
+  /** A click on the host row's free space stays in the screen instead of closing it. */
+  @ModifyExpressionValue(
+      method = "mouseClicked",
+      at =
+          @At(
+              value = "INVOKE",
+              target =
+                  "Lnet/minecraft/client/gui/layouts/LinearLayout;getRectangle()Lnet/minecraft/client/gui/navigation/ScreenRectangle;"))
+  private ScreenRectangle opendoors$panelArea(ScreenRectangle content) {
+    if (opendoors$hostRowHeight == 0) {
+      return content;
+    }
+    return new ScreenRectangle(
+        content.left(),
+        content.top() - opendoors$hostRowHeight,
+        content.width(),
+        content.height() + opendoors$hostRowHeight);
   }
 }

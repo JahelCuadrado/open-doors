@@ -35,15 +35,15 @@ public final class PeerConnections {
   public static void accept(MinecraftServer server, PeerChannel channel) {
     ChannelPipeline pipeline =
         channel.pipeline().addLast("timeout", new ReadTimeoutHandler(READ_TIMEOUT_SECONDS));
-    if (server.repliesToStatus()) {
-      pipeline.addLast("legacy_query", new LegacyQueryHandler(server));
-    }
-    Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, false, null);
     int rateLimit = server.getRateLimitPacketsPerSecond();
     Connection connection =
         rateLimit > 0
             ? new RateKickingConnection(rateLimit)
             : new Connection(PacketFlow.SERVERBOUND);
+    if (server.repliesToStatus() && server.enableLegacyStatus()) {
+      pipeline.addLast("legacy_query", new LegacyQueryHandler(server, connection));
+    }
+    Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, false, null);
     connection.configurePacketHandler(pipeline);
     connection.setListenerForServerboundHandshake(
         new ServerHandshakePacketListenerImpl(server, connection));

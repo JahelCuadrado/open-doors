@@ -61,7 +61,7 @@ final class TextControl extends OptionControl<String> {
     }
     int width = controlWidth();
     box.setRectangle(width, BOX_HEIGHT, getRight() - width - BOX_INSET, getY() + BOX_INSET);
-    box.extractRenderState(graphics, 0, 0, 0.0F);
+    box.extractRenderState(graphics);
   }
 
   @Override

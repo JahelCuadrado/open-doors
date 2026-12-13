@@ -3,8 +3,7 @@ package com.einsteinmods.opendoors.client.screen;
 import com.einsteinmods.opendoors.client.HostingDirectory;
 import com.einsteinmods.opendoors.client.OpenDoorsClient;
 import com.einsteinmods.opendoors.client.host.FriendsHost;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Comparator;
 import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
@@ -21,11 +20,8 @@ import org.jspecify.annotations.Nullable;
  * sorted first.
  */
 public final class FriendsListHosting {
-  /** Space between the host row and the tab content below it. */
-  public static final int HOST_ROW_GAP = 4;
-
-  /** Height the host row takes from the lists below it (button plus gap). */
-  public static final int HOST_ROW_HEIGHT = 20 + HOST_ROW_GAP;
+  /** Height of the host row (one button). */
+  public static final int HOST_ROW_HEIGHT = 20;
 
   private static final int ROW_WIDTH = 220;
   private static final int PLAYERS_WIDTH = 66;
@@ -78,15 +74,12 @@ public final class FriendsListHosting {
     }
   }
 
-  /** Friends whose world is joinable first, each group keeping vanilla's presence order. */
-  public static <T> List<T> joinableFirst(List<T> entries, Function<T, UUID> playerId) {
+  /**
+   * Order with friends whose world is joinable first; chain vanilla's order after it so each group
+   * keeps it. Built once per list refresh.
+   */
+  public static <T> Comparator<T> joinableFirst(Function<T, UUID> playerId) {
     HostingDirectory directory = OpenDoorsClient.online().directory();
-    List<T> sorted = new ArrayList<>(entries.size());
-    List<T> others = new ArrayList<>(entries.size());
-    for (T entry : entries) {
-      (directory.isJoinable(playerId.apply(entry)) ? sorted : others).add(entry);
-    }
-    sorted.addAll(others);
-    return sorted;
+    return Comparator.comparingInt(entry -> directory.isJoinable(playerId.apply(entry)) ? 0 : 1);
   }
 }

@@ -4,11 +4,11 @@ import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -127,11 +127,10 @@ abstract class OptionControl<T> extends AbstractWidget implements DescribedOptio
   }
 
   @Override
-  protected void extractWidgetRenderState(
-      GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+  protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
     graphics.blitSprite(
-        RenderPipelines.GUI_TEXTURED,
-        BACKGROUND.get(active, isHoveredOrFocused()),
+        GuiPipeline.TEXTURED,
+        BACKGROUND.get(active, isHighlighted()),
         getX(),
         getY(),
         getWidth(),

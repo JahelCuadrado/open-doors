@@ -32,8 +32,7 @@ abstract class FriendsButtonMixin extends AbstractWidget {
   }
 
   @Inject(method = "extractContents", at = @At("TAIL"))
-  private void opendoors$extractDot(
-      GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo info) {
+  private void opendoors$extractDot(GuiGraphicsExtractor graphics, CallbackInfo info) {
     if (!isActive() || !OpenDoorsClient.online().hasFriendNotification()) {
       return;
     }

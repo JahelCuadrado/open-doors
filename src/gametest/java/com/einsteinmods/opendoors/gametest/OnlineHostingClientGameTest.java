@@ -8,6 +8,7 @@ import com.einsteinmods.opendoors.core.online.OnlineMode;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -59,7 +60,7 @@ public final class OnlineHostingClientGameTest implements FabricClientGameTest {
         "settings screen opens");
     context.setScreen(TitleScreen::new);
     // Outside the player's own world the Friends List has no host row.
-    context.setScreen(() -> new FriendsOverlayScreen(new TitleScreen()));
+    context.setScreen(() -> new FriendsOverlayScreen(Minecraft.getInstance(), new TitleScreen()));
     context.waitTick();
     check(
         !context.computeOnClient(OnlineHostingClientGameTest::hasHostRow), "no host row on menus");
@@ -67,7 +68,7 @@ public final class OnlineHostingClientGameTest implements FabricClientGameTest {
     try (TestSingleplayerContext world = context.worldBuilder().create()) {
       world.getConnection().waitForChunksDownload();
 
-      context.setScreen(() -> new FriendsOverlayScreen(null));
+      context.setScreen(() -> new FriendsOverlayScreen(Minecraft.getInstance(), null));
       context.waitTick();
       check(
           context.computeOnClient(OnlineHostingClientGameTest::hasHostRow),

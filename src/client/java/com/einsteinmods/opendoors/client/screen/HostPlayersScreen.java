@@ -214,8 +214,7 @@ public final class HostPlayersScreen extends Screen {
     }
 
     @Override
-    public void extractContent(
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+    public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
       graphics.text(
           font,
           text,
@@ -249,8 +248,7 @@ public final class HostPlayersScreen extends Screen {
     }
 
     @Override
-    public void extractContent(
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+    public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
       int x = getContentX();
       PlayerFaceExtractor.extractRenderState(
           graphics, face, x, getContentYMiddle() - FACE_SIZE / 2, FACE_SIZE);
@@ -266,7 +264,7 @@ public final class HostPlayersScreen extends Screen {
         Button button = buttons.get(i);
         right -= BUTTON_WIDTH;
         button.setPosition(right, getContentYMiddle() - BUTTON_HEIGHT / 2);
-        button.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        button.extractRenderState(graphics);
         right -= GAP;
       }
     }

@@ -22,11 +22,11 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Friends List rows ({@code FriendEntry}): "Invite" left of vanilla's remove button (greyed out
- * with the reason outside this player's own world), then "Join" and "Decline" when that friend's
- * world is joinable or they sent an invite, and a green dot after the name of a joinable friend.
- * Built once per row; per frame it reads a few fields, places the buttons as {@code
- * FriendEntry#extractWidgetRenderState} places the remove button, and allocates nothing of its own.
+ * Friends List rows ({@code FriendEntry}): "Invite" at the right edge (greyed out with the reason
+ * outside this player's own world), then "Join" and "Decline" left of it when that friend's world
+ * is joinable or they sent an invite, and a green dot after the name of a joinable friend. Built
+ * once per row; per frame it reads a few fields, places the buttons after {@code
+ * FriendEntry#extractWidgetRenderState} has drawn the row, and allocates nothing of its own.
  */
 @Mixin(targets = "net.minecraft.client.gui.screens.friends.FriendEntry")
 abstract class FriendEntryMixin extends AbstractWidget {
@@ -36,8 +36,11 @@ abstract class FriendEntryMixin extends AbstractWidget {
   @Unique private static final int INVITE_ICON_WIDTH = 13;
   @Unique private static final int INVITE_ICON_HEIGHT = 11;
 
-  /** Vanilla's left edge of the name: face (24) plus padding (4). */
-  @Unique private static final int NAME_OFFSET = 28;
+  /**
+   * Vanilla's left edge of the name ({@code AbstractFriendsEntryContainerWidget
+   * #extractWidgetRenderState}): face with its border (26) plus padding (5).
+   */
+  @Unique private static final int NAME_OFFSET = 31;
 
   @Unique private static final int DOT_SIZE = 5;
   @Unique private static final int DOT_GAP = 4;
@@ -83,7 +86,12 @@ abstract class FriendEntryMixin extends AbstractWidget {
     super(0, 0, 0, 0, Component.empty());
   }
 
-  @Inject(method = "<init>", at = @At("TAIL"))
+  /** The main constructor; the one taking a {@code PresenceResponse} delegates to it. */
+  @Inject(
+      method =
+          "<init>(Lnet/minecraft/client/Minecraft;ILjava/util/UUID;Ljava/lang/String;"
+              + "Lnet/minecraft/client/gui/screens/social/PlayerStatus;Ljava/lang/Runnable;)V",
+      at = @At("TAIL"))
   private void opendoors$addButtons(CallbackInfo info) {
     FriendEntryAccess entry = (FriendEntryAccess) (Object) this;
     UUID friend = entry.opendoors$playerId();
@@ -125,11 +133,10 @@ abstract class FriendEntryMixin extends AbstractWidget {
 
   /** Before vanilla draws: which buttons show, so the name and status make room for them. */
   @Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
-  private void opendoors$updateBeforeDrawing(
-      GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo info) {
+  private void opendoors$updateBeforeDrawing(GuiGraphicsExtractor graphics, CallbackInfo info) {
     opendoors$updateButtons();
     StringWidget nameWidget = ((FriendEntryAccess) (Object) this).opendoors$nameWidget();
-    int dot = opendoors$join.visible ? DOT_GAP + DOT_SIZE : 0;
+    int dot = opendoors$join.isVisible() ? DOT_GAP + DOT_SIZE : 0;
     int nameWidth = Math.max(1, opendoors$buttonsLeft() - GAP - dot - getX() - NAME_OFFSET);
     if (nameWidth != opendoors$nameWidth) {
       opendoors$nameWidth = nameWidth;
@@ -140,14 +147,13 @@ abstract class FriendEntryMixin extends AbstractWidget {
   }
 
   @Inject(method = "extractWidgetRenderState", at = @At("TAIL"))
-  private void opendoors$extractButtons(
-      GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo info) {
+  private void opendoors$extractButtons(GuiGraphicsExtractor graphics, CallbackInfo info) {
     int y = getY() + (getHeight() - BUTTON_SIZE) / 2;
-    int x = getX() + getWidth() - BUTTON_SIZE;
-    x = opendoors$place(opendoors$invite, x, y, graphics, mouseX, mouseY, partialTick);
-    x = opendoors$place(opendoors$join, x, y, graphics, mouseX, mouseY, partialTick);
-    opendoors$place(opendoors$decline, x, y, graphics, mouseX, mouseY, partialTick);
-    if (opendoors$join.visible) {
+    int x = getX() + getWidth() + GAP;
+    x = opendoors$place(opendoors$invite, x, y, graphics);
+    x = opendoors$place(opendoors$join, x, y, graphics);
+    opendoors$place(opendoors$decline, x, y, graphics);
+    if (opendoors$join.isVisible()) {
       StringWidget name = ((FriendEntryAccess) (Object) this).opendoors$nameWidget();
       int dotX = name.getRight() + DOT_GAP;
       int dotY = name.getY() + (name.getHeight() - DOT_SIZE) / 2;
@@ -156,24 +162,24 @@ abstract class FriendEntryMixin extends AbstractWidget {
     }
   }
 
-  /** Keeps the presence text clear of the extra buttons. */
+  /** Keeps the presence text clear of the buttons (vanilla lets it reach the row's right edge). */
   @ModifyArg(
       method = "extractWidgetRenderState",
       at =
           @At(
               value = "INVOKE",
               target =
-                  "Lnet/minecraft/client/gui/components/StringWidget;setMaxWidth(ILnet/minecraft/client/gui/components/StringWidget$TextOverflow;)Lnet/minecraft/client/gui/components/StringWidget;"),
+                  "Lnet/minecraft/client/gui/screens/friends/PresenceStatusWidget;setMaxWidth(ILnet/minecraft/client/gui/components/StringWidget$TextOverflow;)Lnet/minecraft/client/gui/components/StringWidget;"),
       index = 0)
   private int opendoors$narrowStatus(int width) {
-    return Math.max(0, width - (getX() + getWidth() - BUTTON_SIZE - opendoors$buttonsLeft()));
+    return Math.max(0, width - (getX() + getWidth() - opendoors$buttonsLeft()));
   }
 
   @Unique
   private void opendoors$updateButtons() {
     HostingDirectory directory = OpenDoorsClient.online().directory();
-    opendoors$join.visible = directory.isJoinable(opendoors$friend);
-    opendoors$decline.visible = directory.hasInvite(opendoors$friend);
+    opendoors$join.setVisible(directory.isJoinable(opendoors$friend));
+    opendoors$decline.setVisible(directory.hasInvite(opendoors$friend));
     InviteState state = FriendsListHosting.inviteState(Minecraft.getInstance());
     if (state != opendoors$inviteState) {
       opendoors$inviteState = state;
@@ -187,14 +193,14 @@ abstract class FriendEntryMixin extends AbstractWidget {
     }
   }
 
-  /** Left edge of the leftmost visible button (vanilla's remove button included). */
+  /** Left edge of the leftmost visible button ("Invite" always shows). */
   @Unique
   private int opendoors$buttonsLeft() {
-    int buttons = 2;
-    if (opendoors$join.visible) {
+    int buttons = 1;
+    if (opendoors$join.isVisible()) {
       buttons++;
     }
-    if (opendoors$decline.visible) {
+    if (opendoors$decline.isVisible()) {
       buttons++;
     }
     return getX() + getWidth() - BUTTON_SIZE - (buttons - 1) * (BUTTON_SIZE + GAP);
@@ -203,19 +209,13 @@ abstract class FriendEntryMixin extends AbstractWidget {
   /** Draws {@code button} left of {@code right} when visible; returns the next free x. */
   @Unique
   private static int opendoors$place(
-      SpriteIconButton button,
-      int right,
-      int y,
-      GuiGraphicsExtractor graphics,
-      int mouseX,
-      int mouseY,
-      float partialTick) {
-    if (!button.visible) {
+      SpriteIconButton button, int right, int y, GuiGraphicsExtractor graphics) {
+    if (!button.isVisible()) {
       return right;
     }
     int x = right - BUTTON_SIZE - GAP;
     button.setPosition(x, y);
-    button.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    button.extractRenderState(graphics);
     return x;
   }
 
@@ -233,7 +233,7 @@ abstract class FriendEntryMixin extends AbstractWidget {
         .size(BUTTON_SIZE, BUTTON_SIZE)
         .sprite(sprite, iconWidth, iconHeight)
         .tooltip(label)
-        .narration(narration -> Component.translatable(narrationKey, name))
+        .createNarration(narration -> Component.translatable(narrationKey, name))
         .build();
   }
 }

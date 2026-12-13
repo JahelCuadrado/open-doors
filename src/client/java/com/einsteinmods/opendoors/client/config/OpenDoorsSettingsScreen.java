@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -26,7 +26,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -63,6 +62,13 @@ public final class OpenDoorsSettingsScreen extends Screen {
   /** Darker texture behind the description pane, as YACL. */
   private static final Identifier MENU_LIST_BACKGROUND =
       Identifier.withDefaultNamespace("textures/gui/menu_list_background.png");
+
+  /** Vanilla's in-world footer separator ({@code Screen#INWORLD_FOOTER_SEPARATOR} is private). */
+  private static final Identifier INWORLD_FOOTER_SEPARATOR =
+      Identifier.withDefaultNamespace("textures/gui/inworld_footer_separator.png");
+
+  private static final Component GENERAL_TAB_TITLE =
+      Component.translatable(KEY_PREFIX + "category.general");
 
   /** Background and separator textures tile in squares of this size. */
   private static final int TEXTURE_SIZE = 32;
@@ -163,7 +169,8 @@ public final class OpenDoorsSettingsScreen extends Screen {
 
   @Override
   protected void init() {
-    MenuTabBar bar = MenuTabBar.builder(tabManager, width).addTabs(generalTab).build();
+    MenuTabBar bar =
+        MenuTabBar.builder(tabManager, width).addTab(GENERAL_TAB_TITLE, generalTab).build();
     tabBar = bar;
     addRenderableWidget(bar);
     bar.selectTab(0, false);
@@ -208,7 +215,7 @@ public final class OpenDoorsSettingsScreen extends Screen {
   protected void extractMenuBackground(GuiGraphicsExtractor graphics) {
     int headerHeight = tabBar == null ? 0 : tabBar.getRectangle().bottom();
     graphics.blit(
-        RenderPipelines.GUI_TEXTURED,
+        GuiPipeline.TEXTURED,
         CreateWorldScreen.TAB_HEADER_BACKGROUND,
         0,
         0,
@@ -223,17 +230,14 @@ public final class OpenDoorsSettingsScreen extends Screen {
 
   /** Darker description pane with a separator along its left edge, as YACL. */
   @Override
-  public void extractBackground(
-      GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-    super.extractBackground(graphics, mouseX, mouseY, partialTick);
+  public void extractBackground(GuiGraphicsExtractor graphics) {
+    super.extractBackground(graphics);
     if (rightPane == null) {
       return;
     }
     graphics.blit(
-        RenderPipelines.GUI_TEXTURED,
-        minecraft.level == null
-            ? MENU_LIST_BACKGROUND
-            : AbstractSelectionList.INWORLD_MENU_LIST_BACKGROUND,
+        GuiPipeline.TEXTURED,
+        minecraft.level == null ? MENU_LIST_BACKGROUND : Screen.INWORLD_MENU_LIST_BACKGROUND,
         rightPane.left(),
         rightPane.top(),
         rightPane.right(),
@@ -246,7 +250,7 @@ public final class OpenDoorsSettingsScreen extends Screen {
     graphics.pose().translate(rightPane.left(), rightPane.top());
     graphics.pose().rotate(VERTICAL_RADIANS);
     graphics.blit(
-        RenderPipelines.GUI_TEXTURED,
+        GuiPipeline.TEXTURED,
         minecraft.level == null ? FOOTER_SEPARATOR : INWORLD_FOOTER_SEPARATOR,
         0,
         0,
@@ -260,9 +264,8 @@ public final class OpenDoorsSettingsScreen extends Screen {
   }
 
   @Override
-  public void extractRenderState(
-      GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-    super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+  public void extractRenderState(GuiGraphicsExtractor graphics) {
+    super.extractRenderState(graphics);
     if (descriptionArea != null) {
       description.extract(graphics, descriptionArea);
     }
@@ -368,11 +371,6 @@ public final class OpenDoorsSettingsScreen extends Screen {
    */
   private final class GeneralTab implements Tab {
     private final FrameLayout bounds = new FrameLayout();
-
-    @Override
-    public Component getTabTitle() {
-      return Component.translatable(KEY_PREFIX + "category.general");
-    }
 
     @Override
     public Component getTabExtraNarration() {

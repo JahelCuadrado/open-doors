@@ -31,7 +31,7 @@ final class ScreenWidgets {
 
   static @Nullable Button button(@Nullable Screen screen, Predicate<Button> matches) {
     for (AbstractWidget widget : all(screen)) {
-      if (widget instanceof Button button && button.visible && matches.test(button)) {
+      if (widget instanceof Button button && button.isVisible() && matches.test(button)) {
         return button;
       }
     }

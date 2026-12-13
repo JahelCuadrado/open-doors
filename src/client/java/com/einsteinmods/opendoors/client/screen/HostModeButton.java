@@ -36,9 +36,9 @@ public final class HostModeButton extends Button.Plain {
   }
 
   @Override
-  protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+  protected void extractContents(GuiGraphicsExtractor graphics) {
     sync();
-    super.extractContents(graphics, mouseX, mouseY, a);
+    super.extractContents(graphics);
   }
 
   /** Follows the current mode; opening needs the Open Doors server, closing never does. */
